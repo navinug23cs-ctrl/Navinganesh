@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>User Registration (HTML/CSS/JS) — Example</title>
+  <style>
+    /* Simple, clean UI — responsive */
+    :root{
+      --bg:#f6f8fa; --card:#ffffff; --accent:#4f46e5; --danger:#ef4444; --muted:#6b7280;
+      font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;
+    }
+    html,body{height:100%;}
+    body{
+      margin:0; background:linear-gradient(180deg,#f3f4f6, #ffffff 60%); display:flex; align-items:center; justify-content:center; padding:32px;
+    }
+    .container{width:100%; max-width:980px; display:grid; grid-template-columns:1fr 420px; gap:28px;}
+    @media (max-width:900px){.container{grid-template-columns:1fr;}}
+    .left{padding:28px;}
+    .card{background:var(--card); border-radius:12px; box-shadow:0 6px 20px rgba(15,23,42,0.06); padding:22px;}
+
+    h1{margin:0 0 6px 0; font-size:20px}
+    p.lead{margin:0 0 18px 0; color:var(--muted)}
+
+    form {display:grid; gap:12px}
+    label{font-size:13px; color:#111827; margin-bottom:6px; display:block}
+    input[type=text], input[type=email], input[type=password], input[type=tel] {
+      width:100%; padding:10px 12px; border:1px solid #e6e9ef; border-radius:8px; font-size:14px; box-sizing:border-box;
+    }
+    .row{display:flex; gap:12px}
+    .row > *{flex:1}
+    .small {font-size:12px; color:var(--muted)}
+
+    .error{color:var(--danger); font-size:12px}
+    .valid{color:green; font-size:12px}
+
+    .pass-toggle{position:relative}
+    .pass-toggle button{position:absolute; right:8px; top:8px; border:none; background:none; cursor:pointer; font-size:12px}
+
+    .meter{height:8px; border-radius:6px; background:#e6e9ef; overflow:hidden}
+    .meter > i{display:block; height:100%; width:0%; transition:width .25s}
+
+    .btn{display:inline-block; padding:10px 14px; border-radius:8px; background:var(--accent); color:white; border:0; cursor:pointer}
+    .btn[disabled]{opacity:0.6; cursor:not-allowed}
+
+    .right{padding:28px}
+    .user-list{max-height:420px; overflow:auto}
+    .user-item{padding:10px; border-radius:8px; border:1px solid #eef2ff; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center}
+
+    footer{font-size:13px; color:var(--muted); margin-top:12px}
+
+    /* accessibility focus */
+    input:focus, button:focus {outline:3px solid rgba(79,70,229,0.12)}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="left card">
+      <h1>Create an account</h1>
+      <p class="lead">Fill below to register. Form uses client-side validation (no backend). Passwords are stored only in localStorage for demo — do NOT do this in production.</p>
+
+      <form id="regForm" novalidate>
+        <div>
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" autocomplete="username" minlength="3" maxlength="30" required aria-describedby="usernameHelp" />
+          <div id="usernameHelp" class="small">Letters, numbers, dot and underscore allowed. 3–30 chars.</div>
+          <div id="usernameError" class="error" aria-live="polite"></div>
+        </div>
+
+        <div>
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="email" required />
+          <div id="emailError" class="error" aria-live="polite"></div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="phone">Phone</label>
+            <input id="phone" name="phone" type="tel" inputmode="tel" placeholder="+44... or 0123456789" />
+            <div id="phoneError" class="error" aria-live="polite"></div>
+          </div>
+          <div>
+            <label for="displayName">Display name</label>
+            <input id="displayName" name="displayName" type="text" />
+          </div>
+        </div>
+
+        <div>
+          <label for="password">Password</label>
+          <div class="pass-toggle">
+            <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" />
+            <button type="button" id="togglePwd" aria-label="Show password">Show</button>
+          </div>
+          <div class="small">Min 8 chars. Use upper, lower, number and symbol for strong password.</div>
+          <div class="meter" aria-hidden="true" style="margin-top:8px"><i id="pwdBar"></i></div>
+          <div id="passwordError" class="error" aria-live="polite"></div>
+        </div>
+
+        <div>
+          <label for="confirm">Confirm password</label>
+          <input id="confirm" name="confirm" type="password" autocomplete="new-password" required />
+          <div id="confirmError" class="error" aria-live="polite"></div>
+        </div>
+
+        <div>
+          <label><input id="tos" type="checkbox" required /> I agree to the <a href="#">terms</a></label>
+          <div id="tosError" class="error" aria-live="polite"></div>
+        </div>
+
+        <div style="display:flex; gap:10px; align-items:center; margin-top:6px;">
+          <button id="submitBtn" class="btn" type="submit">Register</button>
+          <div id="formMsg" class="small" aria-live="polite"></div>
+        </div>
+      </form>
+
+      <footer>Demo only — passwords shouldn't be stored in localStorage in real apps. Use HTTPS and server-side hashing.</footer>
+    </div>
+
+    <aside class="right card">
+      <h2 style="margin-top:0">Registered users</h2>
+      <p class="small">Stored locally for demo. Click an item to autofill (for testing).</p>
+      <div id="userList" class="user-list"></div>
+      <div style="margin-top:12px;">
+        <button id="clearStorage" class="btn" type="button">Clear demo data</button>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    // Client-side validation logic
+    const form = document.getElementById('regForm');
+    const username = document.getElementById('username');
+    const email = document.getElementById('email');
+    const phone = document.getElementById('phone');
+    const password = document.getElementById('password');
+    const confirm = document.getElementById('confirm');
+    const tos = document.getElementById('tos');
+    const submitBtn = document.getElementById('submitBtn');
+    const formMsg = document.getElementById('formMsg');
+
+    const usernameError = document.getElementById('usernameError');
+    const emailError = document.getElementById('emailError');
+    const phoneError = document.getElementById('phoneError');
+    const passwordError = document.getElementById('passwordError');
+    const confirmError = document.getElementById('confirmError');
+    const tosError = document.getElementById('tosError');
+    const pwdBar = document.getElementById('pwdBar');
+
+    const userListEl = document.getElementById('userList');
+    const clearStorageBtn = document.getElementById('clearStorage');
+
+    // Regex rules
+    const USER_RE = /^[a-zA-Z0-9._]{3,30}$/; // allowed characters
+    const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    const PHONE_RE = /^\+?[0-9\s-]{7,20}$/;
+
+    // Password strength scoring (simple heuristic)
+    function passwordScore(pwd){
+      let score = 0;
+      if (!pwd) return 0;
+      if (pwd.length >= 8) score += 1;
+      if (pwd.length >= 12) score += 1;
+      if (/[a-z]/.test(pwd)) score += 1;
+      if (/[A-Z]/.test(pwd)) score += 1;
+      if (/[0-9]/.test(pwd)) score += 1;
+      if (/[^A-Za-z0-9]/.test(pwd)) score += 1;
+      return score; // 0..6
+    }
+
+    function updatePwdMeter(){
+      const s = passwordScore(password.value);
+      const pct = Math.min(100, Math.round((s/6)*100));
+      pwdBar.style.width = pct + '%';
+      // color via inline style for demo (no named colors required)
+      if (s <= 2) pwdBar.style.background = '#ef4444';
+      else if (s <= 4) pwdBar.style.background = '#f59e0b';
+      else pwdBar.style.background = '#10b981';
+    }
+
+    // Real-time validation handlers
+    username.addEventListener('input', ()=>{
+      const v = username.value.trim();
+      if (!v) { usernameError.textContent = 'Username is required.'; return; }
+      if (!USER_RE.test(v)) usernameError.textContent = 'Invalid — use letters, numbers, dot, underscore (3–30 chars).';
+      else usernameError.textContent = '';
+    });
+
+    email.addEventListener('input', ()=>{
+      const v = email.value.trim();
+      if (!v) { emailError.textContent = 'Email is required.'; return; }
+      if (!EMAIL_RE.test(v)) emailError.textContent = 'Enter a valid email.';
+      else emailError.textContent = '';
+    });
+
+    phone.addEventListener('input', ()=>{
+      const v = phone.value.trim();
+      if (!v) { phoneError.textContent = ''; return; } // optional field
+      if (!PHONE_RE.test(v)) phoneError.textContent = 'Phone number looks invalid.';
+      else phoneError.textContent = '';
+    });
+
+    password.addEventListener('input', ()=>{
+      updatePwdMeter();
+      const v = password.value;
+      if (!v) { passwordError.textContent = 'Password is required.'; return; }
+      if (v.length < 8) passwordError.textContent = 'Password must be at least 8 characters.';
+      else passwordError.textContent = '';
+
+      // update confirm check immediately
+      if (confirm.value && confirm.value !== v) confirmError.textContent = 'Passwords do not match.';
+      else confirmError.textContent = '';
+    });
+
+    confirm.addEventListener('input', ()=>{
+      if (confirm.value !== password.value) confirmError.textContent = 'Passwords do not match.';
+      else confirmError.textContent = '';
+    });
+
+    tos.addEventListener('change', ()=>{
+      tosError.textContent = tos.checked ? '' : 'You must accept the terms.';
+    });
+
+    // toggle password visibility
+    document.getElementById('togglePwd').addEventListener('click', (e)=>{
+      const t = password.type === 'password' ? 'text' : 'password';
+      password.type = t;
+      confirm.type = t;
+      e.currentTarget.textContent = t === 'password' ? 'Show' : 'Hide';
+    });
+
+    // LocalStorage helpers (demo only)
+    function loadUsers(){
+      try{
+        const raw = localStorage.getItem('demo_users');
+        return raw ? JSON.parse(raw) : [];
+      }catch(e){ return []; }
+    }
+    function saveUsers(users){ localStorage.setItem('demo_users', JSON.stringify(users)); }
+
+    function renderUsers(){
+      const users = loadUsers();
+      userListEl.innerHTML = '';
+      if (!users.length) { userListEl.innerHTML = '<div class="small">No demo users yet.</div>'; return; }
+      users.forEach((u, idx)=>{
+        const div = document.createElement('div');
+        div.className = 'user-item';
+        div.innerHTML = `<div><strong>${escapeHtml(u.username)}</strong><div class="small">${escapeHtml(u.email)}</div></div><div class="small">${escapeHtml(u.displayName||'—')}</div>`;
+        div.tabIndex = 0;
+        div.addEventListener('click', ()=> autofill(u));
+        div.addEventListener('keypress', (ev)=>{ if (ev.key==='Enter') autofill(u); });
+        userListEl.appendChild(div);
+      });
+    }
+
+    function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    function autofill(user){
+      username.value = user.username; email.value = user.email; phone.value = user.phone || '';
+      document.getElementById('displayName').value = user.displayName || '';
+      password.value = user._pwd || ''; confirm.value = user._pwd || '';
+      updatePwdMeter(); username.dispatchEvent(new Event('input'));
+      email.dispatchEvent(new Event('input'));
+      phone.dispatchEvent(new Event('input'));
+    }
+
+    clearStorageBtn.addEventListener('click', ()=>{
+      if (!confirm('Clear demo data in localStorage?')) return; localStorage.removeItem('demo_users'); renderUsers();
+    });
+
+    // Final form validation before "submission"
+    function validateAll(){
+      let ok = true;
+      const u = username.value.trim();
+      const e = email.value.trim();
+      const p = password.value;
+      const c = confirm.value;
+
+      if (!u || !USER_RE.test(u)) { usernameError.textContent = username.value? 'Invalid username' : 'Username is required.'; ok=false; }
+      else usernameError.textContent = '';
+
+      if (!e || !EMAIL_RE.test(e)) { emailError.textContent = email.value? 'Invalid email' : 'Email is required.'; ok=false; }
+      else emailError.textContent = '';
+
+      if (phone.value && !PHONE_RE.test(phone.value)) { phoneError.textContent = 'Invalid phone'; ok=false; }
+      else phoneError.textContent = '';
+
+      if (!p || p.length < 8) { passwordError.textContent = 'Password must be at least 8 characters.'; ok=false; }
+      else passwordError.textContent = '';
+
+      if (c !== p) { confirmError.textContent = 'Passwords do not match.'; ok=false; }
+      else confirmError.textContent = '';
+
+      if (!tos.checked) { tosError.textContent = 'You must accept the terms.'; ok=false; }
+      else tosError.textContent = '';
+
+      return ok;
+    }
+
+    form.addEventListener('submit', (ev)=>{
+      ev.preventDefault();
+      formMsg.textContent = '';
+      if (!validateAll()) { formMsg.textContent = 'Fix errors to continue.'; return; }
+
+      // Demo: save a user to localStorage (DO NOT store plaintext passwords in real world)
+      const users = loadUsers();
+      // prevent duplicate email or username
+      const uVal = username.value.trim(); const eVal = email.value.trim();
+      if (users.some(u=>u.email.toLowerCase()===eVal.toLowerCase())){ formMsg.textContent = 'Email already registered (demo).'; return; }
+      if (users.some(u=>u.username.toLowerCase()===uVal.toLowerCase())){ formMsg.textContent = 'Username already taken (demo).'; return; }
+
+      const newUser = {
+        id: Date.now(),
+        username: uVal,
+        email: eVal,
+        phone: phone.value.trim(),
+        displayName: document.getElementById('displayName').value.trim(),
+        // _pwd kept only for demo autofill — insecure in production
+        _pwd: password.value
+      };
+      users.unshift(newUser);
+      saveUsers(users);
+      renderUsers();
+
+      formMsg.textContent = 'Registered (demo). You can click the user on the right to autofill.';
+      form.reset(); updatePwdMeter();
+      setTimeout(()=>{ formMsg.textContent = ''; }, 4000);
+    });
+
+    // Initialize
+    renderUsers(); updatePwdMeter();
+  </script>
+</body>
+</html>
